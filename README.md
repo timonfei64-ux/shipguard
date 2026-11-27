@@ -10,8 +10,9 @@ Zero-dependency **Pre-Launch, Secret-Leak & Anti-Slop Auditor** for developers a
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-3fb950)](#why-shipguard)
 [![MCP Ready](https://img.shields.io/badge/MCP-stdio%20server-58a6ff)](#use-with-ai-agents-mcp--skill)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Telegram: @bizqx](https://img.shields.io/badge/Telegram-%40bizqx-26A5E4?logo=telegram&logoColor=white)](https://t.me/bizqx)
 
-🌐 **Languages:** English | [Русский](README.ru.md)
+🌐 **Languages:** English | [Русский](README.ru.md) | 📣 **Telegram:** [@bizqx](https://t.me/bizqx)
 
 <br/>
 
