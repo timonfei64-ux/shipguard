@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShipGuard — Pre-Launch & Security Auditor</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #171d2b;
+      --border: #232b3b;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --accent-dim: rgba(63, 185, 80, 0.14);
+      --blue: #58a6ff;
+      --critical: #f85149;
+      --high: #f0883e;
+      --medium: #d29922;
+      --low: #58a6ff;
+      --info: #8b949e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .scan-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .scan-bar input {
+      flex: 1 1 340px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+    .scan-bar input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .drop-zone {
+      border: 2px dashed #2e394f;
+      background: rgba(18, 23, 34, 0.72);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(63, 185, 80, 0.08);
+    }
+    .drop-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    .drop-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: #3d4961; background: #1d2536; }
+    button.primary {
+      background: var(--accent);
+      color: #061209;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .grid-top {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .score-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .gauge {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+    .gauge svg { transform: rotate(-90deg); width: 96px; height: 96px; }
+    .gauge-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+    }
+    .gauge-num { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+    .gauge-grade { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+    .checklist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .pill.pass { border-color: rgba(63, 185, 80, 0.4); color: #8ee59b; }
+    .pill.fail { border-color: rgba(248, 81, 73, 0.4); color: #ffa198; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab.active {
+      background: var(--blue);
+      color: #07111e;
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+    .filter-input {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      min-width: 220px;
+    }
+    .findings { display: flex; flex-direction: column; gap: 10px; }
+    .finding {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 9px;
+      padding: 14px 16px;
+    }
+    .finding.sev-critical { border-left-color: var(--critical); }
+    .finding.sev-high { border-left-color: var(--high); }
+    .finding.sev-medium { border-left-color: var(--medium); }
+    .finding.sev-low { border-left-color: var(--low); }
+    .finding.sev-info { border-left-color: var(--info); }
+    .finding-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .finding-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+    .badge.critical { background: rgba(248, 81, 73, 0.16); color: var(--critical); }
+    .badge.high { background: rgba(240, 136, 62, 0.16); color: var(--high); }
+    .badge.medium { background: rgba(210, 153, 34, 0.16); color: var(--medium); }
+    .badge.low { background: rgba(88, 166, 255, 0.16); color: var(--low); }
+    .badge.info { background: rgba(139, 148, 158, 0.16); color: var(--info); }
+    .loc {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--blue);
+    }
+    .msg { font-size: 0.88rem; color: #c9d1d9; margin: 4px 0 8px; }
+    pre.snippet {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      color: #ffd8a8;
+    }
+    .finding-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">SG</div>
+        <div>
+          <h1>ShipGuard</h1>
+          <div class="subtitle">Local Pre-Launch, Secret &amp; Anti-Slop Auditor</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnClear">Clear</button>
+        <button id="btnFix">Apply Safe Fixes</button>
+        <button id="btnExport">Copy Markdown Report</button>
+      </div>
+    </header>
+
+    <div class="scan-bar">
+      <input id="pathInput" type="text" placeholder="Enter local folder path (e.g. C:\Projects\my-app) or drop a folder below..." />
+      <button id="btnScan" class="primary">Run Audit</button>
+    </div>
+
+    <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop a project folder to scan">
+      <div>
+        <div class="drop-title">Drop your project folder here</div>
+        <div id="dropStatus" class="drop-sub">Drag any folder from Explorer right onto this box — scanned locally in memory, nothing leaves your PC.</div>
+      </div>
+      <div>
+        <button id="btnPickFolder" type="button">Choose Folder...</button>
+        <input id="folderPicker" type="file" webkitdirectory directory multiple hidden />
+      </div>
+    </div>
+
+    <div class="grid-top">
+      <div class="card score-card">
+        <div class="gauge">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="#232b3b" stroke-width="9" fill="none" />
+            <circle id="gaugeArc" cx="50" cy="50" r="42" stroke="#3fb950" stroke-width="9" fill="none"
+              stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+          </svg>
+          <div class="gauge-text">
+            <div id="scoreNum" class="gauge-num">--</div>
+            <div id="scoreGrade" class="gauge-grade">Ready</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">Launch Readiness</div>
+          <div id="scanMeta" class="subtitle">Drop a folder or enter a path to start</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-label">Critical</div><div id="cntCritical" class="stat-val" style="color:var(--critical)">0</div></div>
+          <div class="stat"><div class="stat-label">High</div><div id="cntHigh" class="stat-val" style="color:var(--high)">0</div></div>
+          <div class="stat"><div class="stat-label">Medium</div><div id="cntMedium" class="stat-val" style="color:var(--medium)">0</div></div>
+          <div class="stat"><div class="stat-label">Low / Info</div><div id="cntLow" class="stat-val" style="color:var(--low)">0</div></div>
+        </div>
+        <div id="checklist" class="checklist"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="catTabs">
+        <button class="tab active" data-cat="all">All</button>
+        <button class="tab" data-cat="secrets">Secrets</button>
+        <button class="tab" data-cat="security">Security</button>
+        <button class="tab" data-cat="anti_slop">Anti-Slop</button>
+        <button class="tab" data-cat="launch">Launch</button>
+        <button class="tab" data-cat="hygiene">Hygiene</button>
+      </div>
+      <input id="searchInput" class="filter-input" type="text" placeholder="Filter by file, rule, or text..." />
+    </div>
+
+    <div id="findingsList" class="findings"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SKIP_DIRS = new Set([
+      ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__",
+      ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "build", ".next",
+      ".nuxt", "target", "coverage", ".idea"
+    ]);
+    const BINARY_EXTS = new Set([
+      ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svgz",
+      ".pdf", ".zip", ".tar", ".gz", ".7z", ".rar",
+      ".exe", ".dll", ".so", ".dylib", ".bin", ".wasm",
+      ".mp3", ".mp4", ".mov", ".wav", ".woff", ".woff2", ".ttf", ".eot",
+      ".pyc", ".pyo", ".db", ".sqlite", ".sqlite3"
+    ]);
+    const MAX_TEXT_BYTES = 1_000_000;
+
+    const state = {
+      report: null,
+      mode: "empty", // "empty" | "path" | "dropped"
+      lastDropped: null,
+      category: "all",
+      query: "",
+    };
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2800);
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    async function api(url, payload) {
+      const res = await fetch(url, {
+        method: payload ? "POST" : "GET",
+        headers: payload ? { "Content-Type": "application/json" } : {},
+        body: payload ? JSON.stringify(payload) : undefined,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function resetToEmpty() {
+      state.report = null;
+      state.mode = "empty";
+      state.lastDropped = null;
+      $("pathInput").value = "";
+      $("scoreNum").textContent = "--";
+      $("scoreGrade").textContent = "Ready";
+      $("scanMeta").textContent = "Drop a folder or enter a path to start";
+      $("dropStatus").textContent = "Drag any folder from Explorer right onto this box — scanned locally in memory, nothing leaves your PC.";
+      const arc = $("gaugeArc");
+      arc.style.strokeDashoffset = 263.89;
+      arc.style.stroke = "#3fb950";
+      $("cntCritical").textContent = "0";
+      $("cntHigh").textContent = "0";
+      $("cntMedium").textContent = "0";
+      $("cntLow").textContent = "0";
+      $("checklist").replaceChildren();
+      $("findingsList").replaceChildren(
+        el("div", "empty", "No project loaded yet. Drop a folder above or paste a directory path to run an audit.")
+      );
+    }
+
+    function renderReport(r, mode) {
+      state.report = r;
+      state.mode = mode;
+      if (mode === "path") {
+        $("pathInput").value = r.target_path;
+      }
+      $("scoreNum").textContent = r.score;
+      $("scoreGrade").textContent = `Grade ${r.grade}`;
+      $("scanMeta").textContent = `${r.files_scanned} files · ${r.lines_scanned.toLocaleString()} lines · ${r.duration_ms} ms`;
+
+      const circ = 263.89;
+      const offset = circ - (r.score / 100) * circ;
+      const arc = $("gaugeArc");
+      arc.style.strokeDashoffset = offset;
+      arc.style.stroke = r.score >= 85 ? "#3fb950" : r.score >= 65 ? "#d29922" : "#f85149";
+
+      const s = r.summary_by_severity || {};
+      $("cntCritical").textContent = s.critical || 0;
+      $("cntHigh").textContent = s.high || 0;
+      $("cntMedium").textContent = s.medium || 0;
+      $("cntLow").textContent = (s.low || 0) + (s.info || 0);
+
+      const pills = (r.readiness_checks || []).map((c) => {
+        const pill = el("span", `pill ${c.passed ? "pass" : "fail"}`, `${c.passed ? "✓" : "✕"} ${c.name}`);
+        pill.title = c.detail;
+        return pill;
+      });
+      $("checklist").replaceChildren(...pills);
+
+      renderFindings();
+    }
+
+    function renderFindings() {
+      const list = $("findingsList");
+      if (!state.report) return;
+      const q = state.query.trim().toLowerCase();
+      const items = state.report.findings.filter((f) => {
+        if (state.category !== "all" && f.category !== state.category) return false;
+        if (!q) return true;
+        return [f.rule_id, f.title, f.file, f.message, f.snippet].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      if (!items.length) {
+        const msg = state.report.findings.length
+          ? "No findings match the current filter."
+          : "No findings detected! Your repository is ready to ship.";
+        list.replaceChildren(el("div", "empty", msg));
+        return;
+      }
+
+      const nodes = items.map((f) => {
+        const card = el("div", `finding sev-${f.severity}`);
+        const head = el("div", "finding-head");
+        const titleWrap = el("div", "finding-title");
+        titleWrap.append(
+          el("span", `badge ${f.severity}`, f.severity),
+          el("span", "", `${f.rule_id} · ${f.title}`)
+        );
+        const locText = f.line ? `${f.file}:${f.line}` : f.file;
+        head.append(titleWrap, el("span", "loc", locText));
+        card.append(head, el("div", "msg", f.message));
+
+        if (f.snippet) {
+          card.append(el("pre", "snippet", f.snippet));
+        }
+
+        const foot = el("div", "finding-foot");
+        const fixSpan = el("span");
+        const strong = el("strong", "", "Fix: ");
+        fixSpan.append(strong, document.createTextNode(f.fix_hint));
+        const copyBtn = el("button", "", "Copy AI Fix Prompt");
+        copyBtn.onclick = async () => {
+          const prompt = `Fix ShipGuard finding ${f.rule_id} (${f.title}) in ${locText}.\nIssue: ${f.message}\nGuidance: ${f.fix_hint}`;
+          await navigator.clipboard.writeText(prompt);
+          showToast("AI fix prompt copied to clipboard");
+        };
+        foot.append(fixSpan, copyBtn);
+        card.append(foot);
+        return card;
+      });
+      list.replaceChildren(...nodes);
+    }
+
+    function fileExt(name) {
+      const idx = name.lastIndexOf(".");
+      return idx >= 0 ? name.slice(idx).toLowerCase() : "";
+    }
+
+    async function serializeFile(relPath, fileObj) {
+      const ext = fileExt(fileObj.name);
+      if (BINARY_EXTS.has(ext) || fileObj.size > MAX_TEXT_BYTES) {
+        return { path: relPath, content: null, size: fileObj.size };
+      }
+      const text = await fileObj.text();
+      return { path: relPath, content: text, size: fileObj.size };
+    }
+
+    async function readDirectoryEntry(entry, prefix, outFiles) {
+      if (entry.isFile) {
+        const fileObj = await new Promise((resolve, reject) => entry.file(resolve, reject));
+        const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+        outFiles.push(await serializeFile(relPath, fileObj));
+        return;
+      }
+      if (entry.isDirectory) {
+        if (SKIP_DIRS.has(entry.name)) return;
+        const reader = entry.createReader();
+        while (true) {
+          const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!batch.length) break;
+          for (const child of batch) {
+            const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+            await readDirectoryEntry(child, nextPrefix, outFiles);
+          }
+        }
+      }
+    }
+
+    async function scanDroppedEntries(items) {
+      const entries = [];
+      for (const item of items) {
+        const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+        if (entry) entries.push(entry);
+      }
+      if (!entries.length) {
+        showToast("Could not read dropped items. Try 'Choose Folder...'");
+        return;
+      }
+
+      $("dropStatus").textContent = "Reading dropped files...";
+      const outFiles = [];
+      let folderName = "project";
+
+      if (entries.length === 1 && entries[0].isDirectory) {
+        const rootDir = entries[0];
+        folderName = rootDir.name;
+        const reader = rootDir.createReader();
+        while (true) {
+          const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!batch.length) break;
+          for (const child of batch) {
+            await readDirectoryEntry(child, "", outFiles);
+          }
+        }
+      } else {
+        for (const entry of entries) {
+          await readDirectoryEntry(entry, "", outFiles);
+        }
+      }
+
+      await submitUploadedFiles(folderName, outFiles);
+    }
+
+    async function scanPickedFileList(fileList) {
+      if (!fileList || !fileList.length) return;
+      $("dropStatus").textContent = "Reading selected folder...";
+      const outFiles = [];
+      let folderName = "project";
+
+      for (const f of fileList) {
+        const rawRel = f.webkitRelativePath || f.name;
+        const parts = rawRel.split("/");
+        if (parts.length > 1) {
+          folderName = parts[0];
+        }
+        const rel = parts.length > 1 ? parts.slice(1).join("/") : rawRel;
+        if (parts.slice(0, -1).some((p) => SKIP_DIRS.has(p))) continue;
+        outFiles.push(await serializeFile(rel, f));
+      }
+
+      await submitUploadedFiles(folderName, outFiles);
+    }
+
+    async function submitUploadedFiles(folderName, outFiles) {
+      const payload = { folderName, files: outFiles };
+      state.lastDropped = payload;
+      const report = await api("/api/scan-files", payload);
+      $("pathInput").value = "";
+      $("dropStatus").textContent = `Scanned dropped folder "${folderName}" (${outFiles.length} entries inspected).`;
+      renderReport(report, "dropped");
+      showToast(`Audited "${folderName}"`);
+    }
+
+    async function runPathScan(path) {
+      const clean = (path || "").trim();
+      if (!clean) {
+        showToast("Enter a folder path or drop a project folder.");
+        return;
+      }
+      $("btnScan").disabled = true;
+      try {
+        state.lastDropped = null;
+        const report = await api("/api/scan", { path: clean });
+        renderReport(report, "path");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        $("btnScan").disabled = false;
+      }
+    }
+
+    $("btnScan").onclick = () => runPathScan($("pathInput").value);
+    $("pathInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runPathScan($("pathInput").value); });
+    $("btnClear").onclick = () => resetToEmpty();
+
+    $("btnFix").onclick = async () => {
+      const pathVal = $("pathInput").value.trim();
+      if (!pathVal) {
+        showToast("To write fixes to disk, paste the folder path above.");
+        return;
+      }
+      try {
+        const res = await api("/api/fix", { path: pathVal });
+        renderReport(res.report, "path");
+        showToast(res.actions.length ? res.actions.join(" ") : "No safe auto-fixes needed");
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    $("btnExport").onclick = async () => {
+      if (state.mode === "empty" || !state.report) {
+        showToast("Run an audit first before exporting.");
+        return;
+      }
+      try {
+        const payload = state.mode === "dropped" && state.lastDropped
+          ? state.lastDropped
+          : { path: $("pathInput").value.trim() };
+        const res = await api("/api/export", payload);
+        await navigator.clipboard.writeText(res.markdown);
+        showToast("Markdown report copied to clipboard");
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    $("catTabs").onclick = (e) => {
+      const btn = e.target.closest("button[data-cat]");
+      if (!btn) return;
+      document.querySelectorAll("#catTabs .tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.category = btn.dataset.cat;
+      renderFindings();
+    };
+
+    $("searchInput").oninput = (e) => {
+      state.query = e.target.value;
+      renderFindings();
+    };
+
+    const dropZone = $("dropZone");
+    $("btnPickFolder").onclick = (e) => {
+      e.stopPropagation();
+      $("folderPicker").click();
+    };
+    dropZone.onclick = () => $("folderPicker").click();
+    $("folderPicker").onchange = async (e) => {
+      try {
+        await scanPickedFileList(e.target.files);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        e.target.value = "";
+      }
+    };
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        if (evt === "drop" || e.target === document.documentElement) {
+          dropZone.classList.remove("drag-over");
+        }
+      });
+    });
+    window.addEventListener("drop", async (e) => {
+      dropZone.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.items) {
+        try {
+          await scanDroppedEntries(e.dataTransfer.items);
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+    });
+
+    (async () => {
+      resetToEmpty();
+      const presets = await api("/api/presets");
+      if (presets.default_path) {
+        await runPathScan(presets.default_path);
+      }
+    })();
+  </script>
+</body>
+</html>
