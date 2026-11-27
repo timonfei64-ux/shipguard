@@ -13,13 +13,17 @@ Zero-dependency **Pre-Launch, Secret-Leak & Anti-Slop Auditor** for developers a
 
 🌐 **Languages:** English | [Русский](README.ru.md)
 
+<br/>
+
+![ShipGuard Web UI](docs/preview.png)
+
 </div>
 
 ---
 
 ## Why ShipGuard?
 
-Whether you write code by hand or ship fast with Claude Code, Cursor, Codex, or Antigravity, three things quietly ruin launches:
+Whether you write code by hand or build fast with Gemini, Antigravity, Cursor, Codex, or Claude Code, three things quietly ruin launches:
 
 1. **Silent leaks & security holes** — `.env` missing from `.gitignore`, hardcoded API tokens, `shell=True`, SQL string interpolation, `innerHTML` XSS, `verify=False`.
 2. **AI slop & unfinished artifacts** — leftover dummy API placeholders, `TODO` clutter, hardcoded `localhost:8000` URLs, missing `alt` attributes, generic filler copy.
