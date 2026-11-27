@@ -49,7 +49,7 @@ Launch Readiness: 35/100 (Grade F)  |  12 files, 840 lines in 18 ms
 No `pip install` required — just Python 3.9+:
 
 ```bash
-git clone https://github.com/<your-username>/shipguard.git
+git clone https://github.com/timonfei64-ux/shipguard.git
 cd shipguard
 
 # 1. Launch the clean Web Dashboard (drag & drop any project folder, or paste a path)
